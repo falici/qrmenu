@@ -1,96 +1,112 @@
 import { useState, useEffect, useCallback } from 'react';
 import { defaultSettings, defaultCategories, defaultItems } from './defaultMenu';
+import * as sb from './supabase';
 
-function loadFromStorage(key, fallback) {
-  try {
-    const raw = localStorage.getItem(key);
-    return raw ? JSON.parse(raw) : fallback;
-  } catch {
-    return fallback;
-  }
-}
-
-function saveToStorage(key, value) {
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-  } catch {}
+// Convert DB row (snake_case) to app format (camelCase)
+function rowToItem(row) {
+  return {
+    id: row.id,
+    categoryId: row.category_id,
+    name: row.name,
+    description: row.description,
+    price: row.price,
+    image: row.image,
+    available: row.available,
+    order: row.order,
+  };
 }
 
 export function useStore() {
-  const [settings, setSettingsState] = useState(() => loadFromStorage('qr_settings', defaultSettings));
-  const [categories, setCategoriesState] = useState(() => loadFromStorage('qr_categories', defaultCategories));
-  const [items, setItemsState] = useState(() => loadFromStorage('qr_items', defaultItems));
+  const [settings, setSettingsState] = useState(defaultSettings);
+  const [categories, setCategoriesState] = useState([]);
+  const [items, setItemsState] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
-  const setSettings = useCallback((updater) => {
+  // Load all data from Supabase on mount
+  useEffect(() => {
+    async function load() {
+      try {
+        const [dbSettings, dbCats, dbItems] = await Promise.all([
+          sb.getSettings(),
+          sb.getCategories(),
+          sb.getItems(),
+        ]);
+        if (dbSettings) setSettingsState(dbSettings);
+        if (dbCats) setCategoriesState(dbCats);
+        if (dbItems) setItemsState(dbItems.map(rowToItem));
+      } catch (e) {
+        setError('Veritabanına bağlanılamadı: ' + e.message);
+      } finally {
+        setLoading(false);
+      }
+    }
+    load();
+  }, []);
+
+  // Settings
+  const setSettings = useCallback(async (updater) => {
     setSettingsState(prev => {
       const next = typeof updater === 'function' ? updater(prev) : updater;
-      saveToStorage('qr_settings', next);
-      return next;
-    });
-  }, []);
-
-  const setCategories = useCallback((updater) => {
-    setCategoriesState(prev => {
-      const next = typeof updater === 'function' ? updater(prev) : updater;
-      saveToStorage('qr_categories', next);
-      return next;
-    });
-  }, []);
-
-  const setItems = useCallback((updater) => {
-    setItemsState(prev => {
-      const next = typeof updater === 'function' ? updater(prev) : updater;
-      saveToStorage('qr_items', next);
+      sb.saveSettings(next).catch(console.error);
       return next;
     });
   }, []);
 
   // Categories CRUD
-  const addCategory = (cat) => {
+  const addCategory = async (cat) => {
     const newCat = { ...cat, id: 'cat-' + Date.now(), order: categories.length };
-    setCategories(prev => [...prev, newCat]);
+    await sb.insertCategory(newCat);
+    setCategoriesState(prev => [...prev, newCat]);
     return newCat;
   };
 
-  const updateCategory = (id, data) => {
-    setCategories(prev => prev.map(c => c.id === id ? { ...c, ...data } : c));
+  const updateCategory = async (id, data) => {
+    await sb.updateCategory(id, data);
+    setCategoriesState(prev => prev.map(c => c.id === id ? { ...c, ...data } : c));
   };
 
-  const deleteCategory = (id) => {
-    setCategories(prev => prev.filter(c => c.id !== id));
-    setItems(prev => prev.filter(i => i.categoryId !== id));
+  const deleteCategory = async (id) => {
+    await sb.deleteCategory(id);
+    setCategoriesState(prev => prev.filter(c => c.id !== id));
+    setItemsState(prev => prev.filter(i => i.categoryId !== id));
   };
 
   // Items CRUD
-  const addItem = (item) => {
+  const addItem = async (item) => {
     const catItems = items.filter(i => i.categoryId === item.categoryId);
     const newItem = { ...item, id: 'item-' + Date.now(), order: catItems.length, available: true };
-    setItems(prev => [...prev, newItem]);
+    await sb.insertItem(newItem);
+    setItemsState(prev => [...prev, newItem]);
     return newItem;
   };
 
-  const updateItem = (id, data) => {
-    setItems(prev => prev.map(i => i.id === id ? { ...i, ...data } : i));
+  const updateItem = async (id, data) => {
+    await sb.updateItem(id, data);
+    setItemsState(prev => prev.map(i => i.id === id ? { ...i, ...data } : i));
   };
 
-  const deleteItem = (id) => {
-    setItems(prev => prev.filter(i => i.id !== id));
+  const deleteItem = async (id) => {
+    await sb.deleteItem(id);
+    setItemsState(prev => prev.filter(i => i.id !== id));
   };
 
-  const toggleItemAvailability = (id) => {
-    setItems(prev => prev.map(i => i.id === id ? { ...i, available: !i.available } : i));
+  const toggleItemAvailability = async (id) => {
+    const item = items.find(i => i.id === id);
+    if (!item) return;
+    await updateItem(id, { available: !item.available });
   };
 
-  const resetToDefaults = () => {
-    setSettings(defaultSettings);
-    setCategories(defaultCategories);
-    setItems(defaultItems);
+  const resetToDefaults = async () => {
+    await sb.saveSettings(defaultSettings);
+    setSettingsState(defaultSettings);
   };
 
   return {
     settings, setSettings,
-    categories, setCategories,
-    items, setItems,
+    categories,
+    items,
+    loading, error,
     addCategory, updateCategory, deleteCategory,
     addItem, updateItem, deleteItem, toggleItemAvailability,
     resetToDefaults,
