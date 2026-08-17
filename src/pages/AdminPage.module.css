@@ -1,0 +1,120 @@
+/* Login */
+.loginWrap {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface2);
+  padding: 24px;
+}
+
+.loginCard {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 40px 32px;
+  width: 100%;
+  max-width: 380px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-shadow: var(--shadow-md);
+}
+
+.loginLogo { font-size: 40px; text-align: center; }
+.loginTitle { font-family: var(--font-display); font-size: 24px; font-weight: 700; text-align: center; }
+.loginSub { color: var(--text2); font-size: 14px; text-align: center; margin-top: -6px; }
+.loginErr { color: #DC2626; font-size: 13px; }
+.loginHint { color: var(--text3); font-size: 12px; text-align: center; }
+
+/* Admin layout */
+.adminWrap {
+  display: flex;
+  min-height: 100vh;
+  background: var(--surface2);
+}
+
+/* Sidebar */
+.sidebar {
+  width: 240px;
+  flex-shrink: 0;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+}
+
+.sidebarTop { flex: 1; padding: 24px 16px 16px; display: flex; flex-direction: column; gap: 24px; }
+.sidebarBottom { padding: 16px; display: flex; flex-direction: column; gap: 4px; border-top: 1px solid var(--border); }
+
+.sidebarBrand { display: flex; align-items: center; gap: 10px; padding: 0 4px; }
+.sidebarIcon { font-size: 28px; }
+.sidebarName { font-weight: 600; font-size: 14px; }
+.sidebarRole { font-size: 12px; color: var(--text3); }
+
+.sidebarNav { display: flex; flex-direction: column; gap: 4px; }
+
+.navBtn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  color: var(--text2);
+  font-weight: 500;
+  transition: all 0.15s;
+  width: 100%;
+  text-align: left;
+}
+.navBtn:hover { background: var(--surface2); color: var(--text); }
+.navBtnActive { background: var(--accent) !important; color: #fff !important; }
+.navBtnLogout:hover { background: #FEF2F2; color: #DC2626; }
+
+/* Content */
+.content {
+  flex: 1;
+  padding: 32px;
+  max-width: 900px;
+  overflow-y: auto;
+}
+
+/* Mobile bar */
+.mobileBar { display: none; }
+
+@media (max-width: 768px) {
+  .sidebar { display: none; }
+  .adminWrap { flex-direction: column; }
+  .content { padding: 16px; }
+
+  .mobileBar {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 16px;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+  .mobileBrand { font-weight: 600; font-size: 14px; }
+  .mobileTabs {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .mobileTabs button, .mobileTabs a {
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text2);
+    background: var(--surface2);
+  }
+  .mobileTabActive { background: var(--accent) !important; color: #fff !important; }
+}
