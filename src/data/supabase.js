@@ -20,7 +20,6 @@ export async function sbFetch(path, options = {}) {
   return text ? JSON.parse(text) : null;
 }
 
-// Settings
 export async function getSettings() {
   const rows = await sbFetch('settings?id=eq.1&select=data');
   return rows?.[0]?.data || null;
@@ -34,7 +33,6 @@ export async function saveSettings(data) {
   });
 }
 
-// Categories
 export async function getCategories() {
   return await sbFetch('categories?select=*&order=order.asc');
 }
@@ -48,7 +46,7 @@ export async function insertCategory(cat) {
 }
 
 export async function updateCategory(id, data) {
-  await sbFetch(`categories?id=eq.${id}`, {
+  await sbFetch(`categories?id=eq.${encodeURIComponent(id)}`, {
     method: 'PATCH',
     prefer: 'return=minimal',
     body: JSON.stringify(data),
@@ -56,16 +54,14 @@ export async function updateCategory(id, data) {
 }
 
 export async function deleteCategory(id) {
-  await sbFetch(`categories?id=eq.${id}`, { method: 'DELETE' });
+  await sbFetch(`categories?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE' });
 }
 
-// Items
 export async function getItems() {
   return await sbFetch('items?select=*&order=order.asc');
 }
 
 export async function insertItem(item) {
-  // snake_case for DB
   const row = {
     id: item.id,
     category_id: item.categoryId,
@@ -92,7 +88,7 @@ export async function updateItem(id, data) {
   if (data.available !== undefined) row.available = data.available;
   if (data.categoryId !== undefined) row.category_id = data.categoryId;
   if (data.order !== undefined) row.order = data.order;
-  await sbFetch(`items?id=eq.${id}`, {
+  await sbFetch(`items?id=eq.${encodeURIComponent(id)}`, {
     method: 'PATCH',
     prefer: 'return=minimal',
     body: JSON.stringify(row),
@@ -100,5 +96,5 @@ export async function updateItem(id, data) {
 }
 
 export async function deleteItem(id) {
-  await sbFetch(`items?id=eq.${id}`, { method: 'DELETE' });
+  await sbFetch(`items?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE' });
 }

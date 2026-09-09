@@ -2,7 +2,6 @@ import { useState, useEffect, useCallback } from 'react';
 import { defaultSettings, defaultCategories, defaultItems } from './defaultMenu';
 import * as sb from './supabase';
 
-// Convert DB row (snake_case) to app format (camelCase)
 function rowToItem(row) {
   return {
     id: row.id,
@@ -18,12 +17,11 @@ function rowToItem(row) {
 
 export function useStore() {
   const [settings, setSettingsState] = useState(defaultSettings);
-  const [categories, setCategoriesState] = useState([]);
-  const [items, setItemsState] = useState([]);
+  const [categories, setCategoriesState] = useState(defaultCategories);
+  const [items, setItemsState] = useState(defaultItems);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  // Load all data from Supabase on mount
   useEffect(() => {
     async function load() {
       try {
@@ -32,11 +30,11 @@ export function useStore() {
           sb.getCategories(),
           sb.getItems(),
         ]);
-        if (dbSettings) setSettingsState(dbSettings);
+        if (dbSettings) setSettingsState(s => ({ ...s, ...dbSettings }));
         if (dbCats) setCategoriesState(dbCats);
         if (dbItems) setItemsState(dbItems.map(rowToItem));
       } catch (e) {
-        setError('Veritabanına bağlanılamadı: ' + e.message);
+        setError('Bağlantı hatası: ' + e.message);
       } finally {
         setLoading(false);
       }
@@ -44,7 +42,6 @@ export function useStore() {
     load();
   }, []);
 
-  // Settings
   const setSettings = useCallback(async (updater) => {
     setSettingsState(prev => {
       const next = typeof updater === 'function' ? updater(prev) : updater;
@@ -53,7 +50,6 @@ export function useStore() {
     });
   }, []);
 
-  // Categories CRUD
   const addCategory = async (cat) => {
     const newCat = { ...cat, id: 'cat-' + Date.now(), order: categories.length };
     await sb.insertCategory(newCat);
@@ -72,7 +68,6 @@ export function useStore() {
     setItemsState(prev => prev.filter(i => i.categoryId !== id));
   };
 
-  // Items CRUD
   const addItem = async (item) => {
     const catItems = items.filter(i => i.categoryId === item.categoryId);
     const newItem = { ...item, id: 'item-' + Date.now(), order: catItems.length, available: true };
@@ -104,8 +99,7 @@ export function useStore() {
 
   return {
     settings, setSettings,
-    categories,
-    items,
+    categories, items,
     loading, error,
     addCategory, updateCategory, deleteCategory,
     addItem, updateItem, deleteItem, toggleItemAvailability,
