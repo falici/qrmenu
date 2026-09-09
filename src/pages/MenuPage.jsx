@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useStoreContext } from '../data/StoreContext';
+import DicePicker from '../components/DicePicker';
 import styles from './MenuPage.module.css';
 
 function LoadingScreen() {
@@ -69,18 +70,26 @@ export default function MenuPage() {
   );
 
   const sortedCats = [...categories].sort((a, b) => a.order - b.order);
+  const currency = settings.currency || '₺';
 
   return (
     <div className={styles.page}>
-      {/* Header */}
       <header className={styles.header}>
         {settings.logo && <img src={settings.logo} alt="logo" className={styles.logo} />}
         {settings.restaurantName && <h1 className={styles.restaurantName}>{settings.restaurantName}</h1>}
         {settings.tagline && <p className={styles.tagline}>{settings.tagline}</p>}
       </header>
 
-      {/* Accordion menu */}
       <main className={styles.main}>
+        {/* Dice picker */}
+        {items.filter(i => i.available).length > 0 && (
+          <DicePicker items={items} categories={categories} currency={currency} />
+        )}
+
+        <div className={styles.divider}>
+          <span>Menü</span>
+        </div>
+
         {sortedCats.length === 0 ? (
           <p className={styles.empty}>Menü henüz hazırlanıyor...</p>
         ) : (
@@ -89,13 +98,12 @@ export default function MenuPage() {
               key={cat.id}
               cat={cat}
               items={items}
-              currency={settings.currency || '₺'}
+              currency={currency}
             />
           ))
         )}
       </main>
 
-      {/* Footer */}
       {(settings.address || settings.phone || settings.instagram) && (
         <footer className={styles.footer}>
           {settings.address && <p>📍 {settings.address}</p>}
